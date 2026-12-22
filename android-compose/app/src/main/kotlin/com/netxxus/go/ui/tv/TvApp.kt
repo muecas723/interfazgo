@@ -77,7 +77,7 @@ fun TvApp(viewModel: NetxxusViewModel) {
                         onSetPalette = viewModel::setPalette,
                         onSetUseSystemDynamicColor = viewModel::setUseSystemDynamicColor,
                         onSetExpressiveMotion = viewModel::setExpressiveMotion,
-                        onRefreshAll = viewModel::refreshAll,
+                        onRefreshAll = viewModel::refreshConfigAndAll,
                     )
                     searchOpen -> TvSearchScreen(
                         query = state.searchQuery,

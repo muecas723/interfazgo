@@ -12,7 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.netxxus.go.core.NativeVault
+import com.netxxus.go.core.security.NativeVault
 import com.netxxus.go.ui.NetxxusViewModel
 import com.netxxus.go.ui.navigation.NetxxusApp
 import com.netxxus.go.ui.theme.NetxxusGoTheme

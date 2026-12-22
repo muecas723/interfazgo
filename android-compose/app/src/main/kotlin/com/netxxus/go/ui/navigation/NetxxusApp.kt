@@ -199,7 +199,7 @@ fun NetxxusApp(
                             onSetPalette = viewModel::setPalette,
                             onSetUseSystemDynamicColor = viewModel::setUseSystemDynamicColor,
                             onSetExpressiveMotion = viewModel::setExpressiveMotion,
-                            onRefreshAll = viewModel::refreshAll,
+                            onRefreshAll = viewModel::refreshConfigAndAll,
                         )
                         tab == AppTab.HOME -> HomeScreen(
                             state = state,

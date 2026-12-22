@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.netxxus.go.core.ServidoresDecryptor
+import com.netxxus.go.core.crypto.ServidoresDecryptor
 import com.netxxus.go.network.model.Episode
 import com.netxxus.go.network.model.Movie
 import com.netxxus.go.network.model.Serie

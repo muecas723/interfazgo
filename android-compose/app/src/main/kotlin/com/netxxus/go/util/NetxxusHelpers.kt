@@ -2,8 +2,8 @@ package com.netxxus.go.util
 
 import android.content.Context
 import android.widget.Toast
-import com.netxxus.go.core.NativeVault
-import com.netxxus.go.core.ServidoresDecryptor
+import com.netxxus.go.core.security.NativeVault
+import com.netxxus.go.core.crypto.ServidoresDecryptor
 import com.netxxus.go.network.model.Canal
 import com.netxxus.go.network.model.HomeItem
 import com.netxxus.go.player.AgendaEmbedActivity
@@ -121,19 +121,18 @@ fun isSerieSearchType(tipo: String): Boolean =
         tipo.equals("series", ignoreCase = true)
 
 /**
- * Helpers aislados para ServidoresDecryptor.Server.
- * Declarado en README_INTEGRACION.md: ajustar estos 3 nombres de campo si difieren en tu clase real.
+ * Helpers aislados para el contrato real ServidoresDecryptor.Server:
+ * data class Server(id, slug, url, idioma, calidad, serverName, serverNameAlt) { val displayName }
  */
 fun ServidoresDecryptor.Server.displayLabel(): String =
-    runCatching { this.nombre }.getOrNull()?.takeIf { it.isNotBlank() }
-        ?: "Servidor"
+    displayName.ifBlank { "Servidor" }
 
 fun ServidoresDecryptor.Server.streamUrl(): String =
-    runCatching { this.url }.getOrDefault("")
+    url.trim()
 
 fun ServidoresDecryptor.Server.metaLabel(): String =
     listOfNotNull(
-        runCatching { this.idioma }.getOrNull()?.takeIf { it.isNotBlank() },
-        runCatching { this.calidad }.getOrNull()?.takeIf { it.isNotBlank() },
+        idioma.takeIf { it.isNotBlank() },
+        calidad.takeIf { it.isNotBlank() },
         if (isDirectStreamUrl(streamUrl())) "Directo" else "Embed",
     ).joinToString(" · ")

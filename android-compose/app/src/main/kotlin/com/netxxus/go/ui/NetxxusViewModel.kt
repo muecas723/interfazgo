@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.netxxus.go.DeviceModeManager
 import com.netxxus.go.InterfaceMode
-import com.netxxus.go.core.ServidoresDecryptor
+import com.netxxus.go.core.crypto.ServidoresDecryptor
 import com.netxxus.go.data.PelisJuanitaRepository
 import com.netxxus.go.network.model.*
 import com.netxxus.go.ui.theme.DynamicPaletteId
@@ -94,7 +94,27 @@ class NetxxusViewModel @Inject constructor(
     private var searchJob: Job? = null
 
     init {
-        refreshAll()
+        refreshConfigAndAll()
+    }
+
+    /**
+     * Refresca la configuración remota de forma segura (sin bloquear ni romper la UI si falla)
+     * y luego recarga los feeds manteniendo sus estados Loading / Error / Retry.
+     */
+    fun refreshConfigAndAll() {
+        viewModelScope.launch {
+            runCatching { repo.refreshConfig() }
+            refreshAll()
+        }
+    }
+
+    /**
+     * Disparo manual seguro de refreshConfig() en el repositorio real.
+     */
+    fun refreshConfig() {
+        viewModelScope.launch {
+            runCatching { repo.refreshConfig() }
+        }
     }
 
     fun refreshAll() {

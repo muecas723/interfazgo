@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.netxxus.go.core.ServidoresDecryptor
+import com.netxxus.go.core.crypto.ServidoresDecryptor
 import com.netxxus.go.network.model.AgendaItem
 import com.netxxus.go.network.model.Canal
 import com.netxxus.go.util.channelLogoCandidates
