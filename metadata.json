@@ -1,0 +1,6 @@
+{
+  "name": "Netxxus Go",
+  "description": "Interfaz moderna Material 3 Expressive para Netxxus Go: TV en vivo, películas, series, deportes, música, perfiles y ajustes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Fondo oscuro con acento esmeralda Netxxus Go -->
+    <path
+        android:fillColor="#06120E"
+        android:pathData="M0,0h320v180h-320z" />
+    <path
+        android:fillColor="#0C2A20"
+        android:pathData="M0,0h320v110c-80,-20 -180,35 -320,10z" />
+
+    <!-- Ícono circular Netxxus -->
+    <path
+        android:fillColor="#17D496"
+        android:pathData="M96,90m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+    <path
+        android:fillColor="#042117"
+        android:pathData="M91,76L112,90L91,104Z" />
+
+    <!-- Franja geométrica de acento -->
+    <path
+        android:fillColor="#17D496"
+        android:pathData="M140,80h74v8h-74z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.88"
+        android:pathData="M140,94h48v6h-48z" />
+</vector>
