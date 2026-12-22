@@ -14,28 +14,66 @@ private val DIRECT_STREAM_EXTENSIONS = listOf(
     ".m3u8", ".mpd", ".mp4", ".m4v", ".webm", ".ts",
 )
 
+// Caché en memoria para evitar llamadas JNI repetidas a NativeVault.secret() en cada card durante el scroll.
+@Volatile private var cachedTmdbBase: String? = null
+@Volatile private var cachedSiteBase: String? = null
+@Volatile private var cachedLogoBase: String? = null
+
+fun invalidateMediaUrlCache() {
+    cachedTmdbBase = null
+    cachedSiteBase = null
+    cachedLogoBase = null
+}
+
+private fun tmdbBaseUrl(): String {
+    cachedTmdbBase?.let { return it }
+    val resolved = runCatching { NativeVault.secret("tmdb_img_base") }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() }
+        ?.trimEnd('/')
+        ?: "https://image.tmdb.org/t/p"
+    cachedTmdbBase = resolved
+    return resolved
+}
+
+private fun siteBaseUrl(): String {
+    cachedSiteBase?.let { return it }
+    val resolved = runCatching { NativeVault.secret("site_base_url") }
+        .getOrDefault("")
+        .trimEnd('/')
+    if (resolved.isNotEmpty()) cachedSiteBase = resolved
+    return resolved
+}
+
+private fun logoBaseUrl(): String {
+    cachedLogoBase?.let { return it }
+    val resolved = runCatching { NativeVault.secret("logo_base") }
+        .getOrDefault("")
+        .trimEnd('/')
+    if (resolved.isNotEmpty()) cachedLogoBase = resolved
+    return resolved
+}
+
 /**
- * Conserva la lógica real de Netxxus Go usando NativeVault.secret("tmdb_img_base").
+ * Conserva la lógica real de Netxxus Go usando NativeVault.secret("tmdb_img_base") cacheado en memoria.
  */
 fun tmdbImageUrl(path: String?, size: String = "w500"): String? {
     val clean = path?.trim().orEmpty()
     if (clean.isEmpty()) return null
     if (clean.startsWith("http://") || clean.startsWith("https://")) return clean
-    val base = runCatching { NativeVault.secret("tmdb_img_base") }
-        .getOrDefault("https://image.tmdb.org/t/p/")
-        .trimEnd('/')
+    val base = tmdbBaseUrl()
     val normalized = if (clean.startsWith("/")) clean else "/$clean"
     return "$base/$size$normalized"
 }
 
 /**
- * Conserva la lógica real de candidatos de logos de canales usando NativeVault.secret("site_base_url") y "logo_base".
+ * Conserva la lógica real de candidatos de logos de canales usando NativeVault cacheado en memoria.
  */
 fun channelLogoCandidates(logo: String?, slug: String?): List<String> = buildList {
     val cleanLogo = logo?.trim().orEmpty()
     val cleanSlug = slug?.trim().orEmpty()
-    val siteBase = runCatching { NativeVault.secret("site_base_url") }.getOrDefault("").trimEnd('/')
-    val logoBase = runCatching { NativeVault.secret("logo_base") }.getOrDefault("").trimEnd('/')
+    val siteBase = siteBaseUrl()
+    val logoBase = logoBaseUrl()
 
     if (cleanLogo.isNotEmpty()) {
         if (cleanLogo.startsWith("http://") || cleanLogo.startsWith("https://")) {

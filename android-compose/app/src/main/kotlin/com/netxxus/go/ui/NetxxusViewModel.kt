@@ -10,6 +10,7 @@ import com.netxxus.go.data.PelisJuanitaRepository
 import com.netxxus.go.network.model.*
 import com.netxxus.go.ui.theme.DynamicPaletteId
 import com.netxxus.go.ui.theme.ThemeMode
+import com.netxxus.go.util.invalidateMediaUrlCache
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -92,32 +93,41 @@ class NetxxusViewModel @Inject constructor(
     val uiState: StateFlow<NetxxusUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var moviesRequested = false
+    private var seriesRequested = false
 
     init {
-        refreshConfigAndAll()
+        // Carga inicial paralela y liviana: no espera a refreshConfig() ni descarga catálogos pesados antes de abrir Home.
+        refreshConfig()
+        loadHome()
+        loadCanales()
+        loadAgenda()
     }
 
     /**
-     * Refresca la configuración remota de forma segura (sin bloquear ni romper la UI si falla)
-     * y luego recarga los feeds manteniendo sus estados Loading / Error / Retry.
+     * Refresca la configuración remota de forma segura y actualiza la caché de URLs base.
      */
     fun refreshConfigAndAll() {
         viewModelScope.launch {
             runCatching { repo.refreshConfig() }
+                .onSuccess { invalidateMediaUrlCache() }
             refreshAll()
         }
     }
 
     /**
-     * Disparo manual seguro de refreshConfig() en el repositorio real.
+     * Disparo seguro de refreshConfig() en el repositorio real.
      */
     fun refreshConfig() {
         viewModelScope.launch {
             runCatching { repo.refreshConfig() }
+                .onSuccess { invalidateMediaUrlCache() }
         }
     }
 
     fun refreshAll() {
+        moviesRequested = true
+        seriesRequested = true
         loadHome()
         loadCanales()
         loadMovies(reset = true)
@@ -369,7 +379,16 @@ class NetxxusViewModel @Inject constructor(
         }
     }
 
-    fun selectTab(tab: AppTab) = _uiState.update { it.copy(activeTab = tab, showingSettings = false, showingSearch = false) }
+    fun selectTab(tab: AppTab) {
+        _uiState.update { it.copy(activeTab = tab, showingSettings = false, showingSearch = false) }
+        if (tab == AppTab.MOVIES && !moviesRequested) {
+            moviesRequested = true
+            loadMovies(reset = true)
+        } else if (tab == AppTab.SERIES && !seriesRequested) {
+            seriesRequested = true
+            loadSeries(reset = true)
+        }
+    }
     fun setSearchVisible(visible: Boolean) = _uiState.update { it.copy(showingSearch = visible, showingSettings = if (visible) false else it.showingSettings) }
     fun setSettingsVisible(visible: Boolean) = _uiState.update { it.copy(showingSettings = visible, showingSearch = if (visible) false else it.showingSearch) }
 

@@ -110,7 +110,11 @@ fun LiveTvScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        itemsIndexed(filtered, key = { idx, c -> "$idx-${c.slug.ifBlank { c.nombre }}" }) { _, canal ->
+                        itemsIndexed(
+                            filtered,
+                            key = { idx, c -> "$idx-${c.slug.ifBlank { c.nombre }}" },
+                            contentType = { _, _ -> "channel_card" },
+                        ) { _, canal ->
                             ChannelCard(canal = canal, onClick = { onPlayCanal(canal) })
                         }
                     }

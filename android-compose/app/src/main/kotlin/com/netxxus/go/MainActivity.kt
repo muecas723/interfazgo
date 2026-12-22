@@ -12,6 +12,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.netxxus.go.core.security.NativeVault
@@ -46,7 +47,9 @@ class MainActivity : ComponentActivity() {
             val viewModel: NetxxusViewModel = hiltViewModel()
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val windowSizeClass = calculateWindowSizeClass(this)
-            val isTv = DeviceModeManager.isTv(this, state.interfaceMode)
+            val isTv = remember(state.interfaceMode) {
+                DeviceModeManager.isTv(this, state.interfaceMode)
+            }
 
             val darkTheme = when (state.themeMode) {
                 ThemeMode.DARK -> true

@@ -1,10 +1,8 @@
 package com.netxxus.go.ui.navigation
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -215,9 +213,9 @@ fun NetxxusApp(
                     }
                 },
             ) { innerPadding ->
-                AnimatedContent(
+                Crossfade(
                     targetState = Pair(state.showingSettings, state.activeTab),
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    animationSpec = tween(durationMillis = 120),
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                     label = "netxxus_mobile_tab",
                 ) { (settingsOpen, tab) ->

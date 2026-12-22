@@ -1,6 +1,5 @@
 package com.netxxus.go.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
+import coil.size.Precision
 import com.netxxus.go.core.crypto.ServidoresDecryptor
 import com.netxxus.go.network.model.AgendaItem
 import com.netxxus.go.network.model.Canal
@@ -104,7 +107,20 @@ fun RemoteArtwork(
     val top = MaterialTheme.colorScheme.surfaceContainerHigh
     val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
     val bottom = MaterialTheme.colorScheme.surfaceContainerLowest
+    val context = LocalContext.current
     val initials = remember(fallbackTitle) { safeInitials(fallbackTitle) }
+    val imageRequest = remember(context, currentUrl) {
+        currentUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            ImageRequest.Builder(context)
+                .data(url)
+                .crossfade(false)
+                .allowHardware(true)
+                .precision(Precision.INEXACT)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .build()
+        }
+    }
 
     Box(
         modifier = modifier.background(Brush.linearGradient(listOf(top, accent, bottom))),
@@ -116,9 +132,9 @@ fun RemoteArtwork(
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
         )
-        if (!currentUrl.isNullOrBlank()) {
+        if (imageRequest != null) {
             AsyncImage(
-                model = currentUrl,
+                model = imageRequest,
                 contentDescription = fallbackTitle,
                 contentScale = contentScale,
                 onError = {
@@ -176,14 +192,11 @@ fun PosterCard(
     selected: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val borderColor by animateColorAsState(
-        when {
-            focused -> MaterialTheme.colorScheme.primary
-            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
-            else -> Color.Transparent
-        },
-        label = "poster_border",
-    )
+    val borderColor = when {
+        focused -> MaterialTheme.colorScheme.primary
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+        else -> Color.Transparent
+    }
 
     Card(
         modifier = modifier

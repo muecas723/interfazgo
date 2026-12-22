@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,13 +58,15 @@ fun HomeScreen(
         }
         is UiLoadState.Success -> {
             val sections = home.data
-            val canales = (state.canalesState as? UiLoadState.Success)?.data.orEmpty()
-            val liveAgenda = (state.agendaState as? UiLoadState.Success)?.data
-                ?.filter { it.isLive }
-                .orEmpty()
-            val heroItems = sections.firstOrNull { it.data.isNotEmpty() }?.data?.take(5).orEmpty()
+            val canales = (state.canalesState as? UiLoadState.Success)?.data
+            val agenda = (state.agendaState as? UiLoadState.Success)?.data
+            val safeCanales = remember(canales) { canales.orEmpty().take(12) }
+            val liveAgenda = remember(agenda) { agenda.orEmpty().filter { it.isLive } }
+            val heroItems = remember(sections) {
+                sections.firstOrNull { it.data.isNotEmpty() }?.data?.take(5).orEmpty()
+            }
 
-            if (sections.isEmpty() && canales.isEmpty() && liveAgenda.isEmpty()) {
+            if (sections.isEmpty() && safeCanales.isEmpty() && liveAgenda.isEmpty()) {
                 StateMessageBox("Sin contenido disponible", "No hay secciones para mostrar en Inicio.", onRetry = onRetry)
                 return
             }
@@ -201,14 +204,18 @@ fun HomeScreen(
                 }
 
                 // Canales reales en vivo
-                if (canales.isNotEmpty()) {
-                    item {
+                if (safeCanales.isNotEmpty()) {
+                    item(contentType = "home_live_channels") {
                         SectionChevronHeader("TV en vivo") { onGoToTab(AppTab.LIVE) }
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            itemsIndexed(canales.take(12), key = { idx, c -> "$idx-${c.slug.ifBlank { c.nombre }}" }) { _, canal ->
+                            itemsIndexed(
+                                safeCanales,
+                                key = { idx, c -> "$idx-${c.slug.ifBlank { c.nombre }}" },
+                                contentType = { _, _ -> "channel_card" },
+                            ) { _, canal ->
                                 ChannelCard(
                                     canal = canal,
                                     onClick = { onPlayCanal(canal) },
@@ -221,13 +228,17 @@ fun HomeScreen(
 
                 // Agenda en vivo real
                 if (liveAgenda.isNotEmpty()) {
-                    item {
+                    item(contentType = "home_live_agenda") {
                         SectionChevronHeader("Agenda en vivo") { onGoToTab(AppTab.AGENDA) }
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            itemsIndexed(liveAgenda, key = { idx, e -> "$idx-${e.date}-${e.hour}-${e.description}" }) { _, event ->
+                            itemsIndexed(
+                                liveAgenda,
+                                key = { idx, e -> "$idx-${e.date}-${e.hour}-${e.description}" },
+                                contentType = { _, _ -> "agenda_card" },
+                            ) { _, event ->
                                 AgendaCard(
                                     item = event,
                                     onOpenEmbed = onOpenEmbed,
@@ -238,8 +249,12 @@ fun HomeScreen(
                     }
                 }
 
-                // Secciones reales de HomeResponse (keys seguras con índice para evitar crash por duplicados).
-                itemsIndexed(sections, key = { idx, s -> "$idx-${s.categoria}" }) { sIdx, section ->
+                // Secciones reales de HomeResponse (keys seguras con índice y contentType para reutilizar composiciones).
+                itemsIndexed(
+                    sections,
+                    key = { idx, s -> "$idx-${s.categoria}" },
+                    contentType = { _, _ -> "home_section" },
+                ) { sIdx, section ->
                     if (section.data.isNotEmpty()) {
                         SectionChevronHeader(section.categoria.ifBlank { "Destacados" }, null)
                         LazyRow(
@@ -249,6 +264,7 @@ fun HomeScreen(
                             itemsIndexed(
                                 section.data,
                                 key = { idx, item -> "$sIdx-$idx-${item.slug.ifBlank { item.displayTitle() }}" },
+                                contentType = { _, item -> if (item.isChannelItem()) "channel_card" else "poster_card" },
                             ) { _, item ->
                                 if (item.isChannelItem()) {
                                     ChannelCard(
