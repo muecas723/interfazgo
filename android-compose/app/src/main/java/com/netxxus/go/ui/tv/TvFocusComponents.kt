@@ -47,14 +47,15 @@ import java.util.Locale
 @Composable
 fun TvAmbientBackground(content: @Composable BoxScope.() -> Unit) {
     val bg = MaterialTheme.colorScheme.background
-    val primaryGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val primaryGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(bg)
             .background(
-                Brush.verticalGradient(
-                    colors = listOf(primaryGlow, bg, bg),
-                    endY = 620f,
+                Brush.radialGradient(
+                    colors = listOf(primaryGlow, Color.Transparent),
+                    radius = 900f,
                 )
             ),
         content = content,

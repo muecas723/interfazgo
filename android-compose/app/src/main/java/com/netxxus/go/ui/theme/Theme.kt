@@ -3,7 +3,9 @@ package com.netxxus.go.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -96,6 +98,7 @@ private fun buildLightScheme(palette: DynamicPaletteId): ColorScheme {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NetxxusGoTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
@@ -124,6 +127,7 @@ fun NetxxusGoTheme(
         colorScheme = colorScheme,
         typography = NetxxusTypography,
         shapes = if (expressiveShapes) ExpressiveShapes else StandardShapes,
+        motionScheme = if (expressiveShapes) MotionScheme.expressive() else MotionScheme.standard(),
         content = content,
     )
 }

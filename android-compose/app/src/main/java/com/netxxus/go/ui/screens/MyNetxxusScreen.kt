@@ -28,6 +28,7 @@ import com.netxxus.go.ui.components.SectionHeader
 @Composable
 fun MyNetxxusScreen(
     state: NetxxusUiState,
+    isTablet: Boolean = false,
     onSelectTab: (MyListTab) -> Unit,
     onPlayChannel: (LiveChannel) -> Unit,
     onPlayMedia: (MediaItem, Int) -> Unit,
@@ -125,9 +126,9 @@ fun MyNetxxusScreen(
 
             MyListTab.CONTINUE -> {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 152.dp),
+                    columns = if (isTablet) GridCells.Adaptive(minSize = 168.dp) else GridCells.Fixed(3),
                     contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.continueWatching, key = { it.mediaId }) { entry ->

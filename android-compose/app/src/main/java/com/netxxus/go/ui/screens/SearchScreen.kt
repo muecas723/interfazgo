@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
@@ -65,7 +65,7 @@ fun SearchScreen(
                     placeholder = { Text("Buscá películas, series, canales...") },
                     leadingIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(Icons.Filled.ArrowBack, contentDescription = "Cerrar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Cerrar")
                         }
                     },
                     trailingIcon = {

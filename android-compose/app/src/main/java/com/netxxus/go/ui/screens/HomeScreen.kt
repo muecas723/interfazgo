@@ -11,7 +11,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Info
@@ -24,17 +26,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.netxxus.go.model.*
 import com.netxxus.go.ui.NetxxusUiState
 import com.netxxus.go.ui.components.*
 import kotlinx.coroutines.launch
 
+/**
+ * Pantalla Inicio móvil / tablet replicando al detalle las capturas de referencia:
+ * - Pelis y Series / Tablet: hero alto centrado con botón "▷ Reproducir" bordeado + puntos de carrusel,
+ *   "Canales en vivo >" 2-up landscape, "Continuar viendo >", y FAB expresivo "Tendencias".
+ * - Deportes: hero de partido, "Canales deportivos >" en tiles oscuros,
+ *   "Torneo Clausura" en fila horizontal azul estadio y "Más Deportes en vivo" con badge Replicada/En vivo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: NetxxusUiState,
+    isTablet: Boolean = false,
     onSelectCategory: (HomeCategory) -> Unit,
     onPlayMedia: (MediaItem, Int) -> Unit,
     onPlayChannel: (LiveChannel) -> Unit,
@@ -60,11 +72,12 @@ fun HomeScreen(
     val pagerState = rememberPagerState(pageCount = { heroPool.size })
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val heroHeight = if (isTablet) 416.dp else if (activeCategory == HomeCategory.DEPORTES) 256.dp else 356.dp
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 92.dp),
+            contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             // Sub-tabs: Pelis y Series | Deportes | Música | Kids
@@ -85,105 +98,133 @@ fun HomeScreen(
                 }
             }
 
-            // Hero Carousel con HorizontalPager (gesto swipe nativo)
+            // Hero Carousel (HorizontalPager con swipe nativo)
             if (heroPool.isNotEmpty()) {
                 item {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        HorizontalPager(
-                            state = pagerState,
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            pageSpacing = 12.dp,
-                        ) { page ->
-                            val hero = heroPool[page]
-                            val saved = hero.id in state.myListIds
-                            Card(
+                    HorizontalPager(
+                        state = pagerState,
+                        contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp),
+                        pageSpacing = 12.dp,
+                    ) { page ->
+                        val hero = heroPool[page]
+                        val saved = hero.id in state.myListIds
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(heroHeight),
+                            shape = MaterialTheme.shapes.extraLarge,
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(272.dp),
-                                shape = MaterialTheme.shapes.extraLarge,
+                                    .fillMaxSize()
+                                    .background(Brush.linearGradient(hero.posterColors))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(Brush.linearGradient(hero.posterColors))
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))
-                                                )
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)),
+                                                startY = if (activeCategory == HomeCategory.DEPORTES) 40f else 180f,
                                             )
-                                    )
-                                    Column(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomStart)
-                                            .padding(20.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        )
+                                )
+
+                                // Botones discretos arriba a la derecha (info + Mi lista)
+                                Row(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    IconButton(
+                                        onClick = { onOpenDetail(hero) },
+                                        colors = IconButtonDefaults.iconButtonColors(
+                                            containerColor = Color.Black.copy(alpha = 0.42f),
+                                            contentColor = Color.White,
+                                        ),
+                                        modifier = Modifier.size(36.dp),
                                     ) {
-                                        Text(
-                                            text = "${hero.genres.firstOrNull().orEmpty()} · ${hero.year} · ${hero.qualityLabel} · ${hero.rating.label}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = Color.White.copy(alpha = 0.85f),
+                                        Icon(Icons.Outlined.Info, contentDescription = "Más info", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(
+                                        onClick = { onToggleMyList(hero.id) },
+                                        colors = IconButtonDefaults.iconButtonColors(
+                                            containerColor = Color.Black.copy(alpha = 0.42f),
+                                            contentColor = Color.White,
+                                        ),
+                                        modifier = Modifier.size(36.dp),
+                                    ) {
+                                        Icon(
+                                            if (saved) Icons.Filled.Check else Icons.Outlined.BookmarkBorder,
+                                            contentDescription = "Mi lista",
+                                            modifier = Modifier.size(18.dp),
                                         )
-                                        Text(
-                                            text = hero.title,
-                                            style = MaterialTheme.typography.displaySmall,
-                                            color = Color.White,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Button(onClick = { onPlayMedia(hero, 0) }) {
-                                                Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("Reproducir")
-                                            }
-                                            FilledTonalButton(
-                                                onClick = { onOpenDetail(hero) },
-                                                colors = ButtonDefaults.filledTonalButtonColors(
-                                                    containerColor = Color.White.copy(alpha = 0.18f),
-                                                    contentColor = Color.White,
-                                                ),
-                                            ) {
-                                                Icon(Icons.Outlined.Info, null, Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("Más info")
-                                            }
-                                            IconButton(
-                                                onClick = { onToggleMyList(hero.id) },
-                                                colors = IconButtonDefaults.iconButtonColors(
-                                                    containerColor = Color.White.copy(alpha = 0.18f),
-                                                    contentColor = Color.White,
-                                                ),
-                                            ) {
-                                                Icon(
-                                                    if (saved) Icons.Filled.Check else Icons.Outlined.BookmarkBorder,
-                                                    contentDescription = "Mi lista",
+                                    }
+                                }
+
+                                // Contenido centrado editorial estilo captura móvil/tablet
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = "${hero.subtitle.ifBlank { hero.genres.firstOrNull().orEmpty() }} · ${hero.year} · ${hero.rating.label}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White.copy(alpha = 0.85f),
+                                    )
+                                    Text(
+                                        text = hero.title.uppercase(),
+                                        style = if (isTablet) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall,
+                                        color = Color.White,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        letterSpacing = 0.6.sp,
+                                    )
+
+                                    // Botón "▷ Reproducir" bordeado translúcido centrado (réplica exacta de capturas)
+                                    OutlinedButton(
+                                        onClick = { onPlayMedia(hero, 0) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.72f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = Color.Black.copy(alpha = 0.36f),
+                                            contentColor = Color.White,
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                                    ) {
+                                        Icon(Icons.Filled.PlayArrow, null, Modifier.size(20.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Reproducir", fontWeight = FontWeight.Bold)
+                                    }
+
+                                    // Puntos del carrusel debajo del botón
+                                    if (heroPool.size > 1) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            repeat(heroPool.size) { idx ->
+                                                val active = pagerState.currentPage == idx
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(if (active) 7.dp else 5.dp)
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            if (active) Color.White
+                                                            else Color.White.copy(alpha = 0.42f)
+                                                        )
                                                 )
                                             }
                                         }
                                     }
-                                }
-                            }
-                        }
-
-                        if (heroPool.size > 1) {
-                            Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                repeat(heroPool.size) { idx ->
-                                    val active = pagerState.currentPage == idx
-                                    Box(
-                                        modifier = Modifier
-                                            .height(6.dp)
-                                            .width(if (active) 22.dp else 6.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (active) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.outlineVariant
-                                            )
-                                    )
                                 }
                             }
                         }
@@ -192,17 +233,17 @@ fun HomeScreen(
             }
 
             if (activeCategory == HomeCategory.DEPORTES) {
+                // Canales deportivos > (tiles cuadrados oscuros)
                 item {
-                    SectionHeader("Canales deportivos", "Ver guía", onGoToLiveTv)
+                    ChevronSectionHeader("Canales deportivos", onGoToLiveTv)
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(state.visibleChannels.filter { it.category == ChannelCategory.DEPORTES }) { ch ->
                             Card(
                                 modifier = Modifier
-                                    .width(120.dp)
-                                    .height(96.dp)
+                                    .size(width = 108.dp, height = 88.dp)
                                     .clickable { onPlayChannel(ch) },
                                 shape = MaterialTheme.shapes.medium,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -214,65 +255,87 @@ fun HomeScreen(
                                     verticalArrangement = Arrangement.Center,
                                 ) {
                                     Text(ch.shortMark, style = MaterialTheme.typography.titleLarge, color = ch.accentColor, fontWeight = FontWeight.ExtraBold)
-                                    Text(ch.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(ch.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                 }
                             }
                         }
                     }
                 }
 
-                item { SectionHeader("Torneo Clausura", "Ver guía", onGoToLiveTv) }
-                items(state.matches.filter { it.isClausura }) { match ->
-                    MatchCard(
-                        match = match,
-                        onPlay = {
-                            val ch = state.channels.firstOrNull { it.id == match.channelId }
-                            if (ch != null) onPlayChannel(ch)
-                        },
-                        onToggleReminder = { onToggleReminder(match.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-
-                item { SectionHeader("Más Deportes en vivo") }
-                items(state.matches.filterNot { it.isClausura }) { match ->
-                    MatchCard(
-                        match = match,
-                        onPlay = {
-                            val ch = state.channels.firstOrNull { it.id == match.channelId }
-                            if (ch != null) onPlayChannel(ch)
-                        },
-                        onToggleReminder = { onToggleReminder(match.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            } else {
+                // Torneo Clausura — fila horizontal azul estadio (réplica captura deportes)
                 item {
-                    SectionHeader("Canales en vivo", "Ver guía", onGoToLiveTv)
+                    ChevronSectionHeader("Torneo Clausura", onGoToLiveTv)
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(state.visibleChannels.take(6)) { ch ->
-                            LiveChannelPreviewCard(ch, onClick = { onPlayChannel(ch) })
+                        items(state.matches.filter { it.isClausura }, key = { it.id }) { match ->
+                            SportsCompactTileCard(
+                                match = match,
+                                badgeLabel = match.statusLabel,
+                                onPlay = {
+                                    val ch = state.channels.firstOrNull { it.id == match.channelId }
+                                    if (ch != null) onPlayChannel(ch)
+                                },
+                                onToggleReminder = { onToggleReminder(match.id) },
+                            )
                         }
                     }
                 }
 
+                // Más Deportes en vivo — fila horizontal con etiqueta Replicada/En vivo
+                item {
+                    ChevronSectionHeader("Más Deportes en vivo", onGoToLiveTv)
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.matches, key = { "live-${it.id}" }) { match ->
+                            SportsCompactTileCard(
+                                match = match,
+                                badgeLabel = if (match.isLive) "En vivo" else "Replicada",
+                                onPlay = {
+                                    val ch = state.channels.firstOrNull { it.id == match.channelId }
+                                    if (ch != null) onPlayChannel(ch)
+                                },
+                                onToggleReminder = { onToggleReminder(match.id) },
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Canales en vivo >
+                item {
+                    ChevronSectionHeader("Canales en vivo", onGoToLiveTv)
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.visibleChannels.take(6), key = { it.id }) { ch ->
+                            LiveChannelPreviewCard(
+                                channel = ch,
+                                onClick = { onPlayChannel(ch) },
+                                modifier = Modifier.width(if (isTablet) 280.dp else 218.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Continuar viendo >
                 if (activeCategory == HomeCategory.PELIS_SERIES && state.continueWatching.isNotEmpty()) {
                     item {
-                        SectionHeader("Continuar viendo", "Ver todo", onGoToMyContinue)
+                        ChevronSectionHeader("Continuar viendo", onGoToMyContinue)
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(state.continueWatching) { entry ->
+                            items(state.continueWatching, key = { it.mediaId }) { entry ->
                                 val item = state.visibleMedia.firstOrNull { it.id == entry.mediaId } ?: return@items
                                 val frac = entry.progressSec.toFloat() / item.durationSec.coerceAtLeast(1)
                                 MediaPosterCard(
                                     item = item,
                                     onClick = { onPlayMedia(item, entry.progressSec) },
-                                    modifier = Modifier.width(156.dp),
+                                    modifier = Modifier.width(if (isTablet) 168.dp else 142.dp),
                                     progressFraction = frac,
                                     subtitleOverride = entry.episodeLabel ?: "Continuar",
                                 )
@@ -281,24 +344,26 @@ fun HomeScreen(
                     }
                 }
 
+                // Tendencias en Netxxus Go
                 item {
                     val trending = state.visibleMedia.filter {
                         if (activeCategory == HomeCategory.PELIS_SERIES) it.isTrending
                         else it.homeCategory == activeCategory
                     }.ifEmpty { state.visibleMedia }
-                    SectionHeader(
+                    ChevronSectionHeader(
                         if (activeCategory == HomeCategory.PELIS_SERIES) "Tendencias en Netxxus Go"
-                        else "Destacados de ${activeCategory.label}"
+                        else "Destacados de ${activeCategory.label}",
+                        onAction = null,
                     )
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(trending) { item ->
+                        items(trending, key = { it.id }) { item ->
                             MediaPosterCard(
                                 item = item,
                                 onClick = { onOpenDetail(item) },
-                                modifier = Modifier.width(160.dp),
+                                modifier = Modifier.width(if (isTablet) 172.dp else 150.dp),
                             )
                         }
                     }
@@ -306,19 +371,149 @@ fun HomeScreen(
             }
         }
 
-        // Botón flotante expresivo "Tendencias"
+        // Botón flotante expresivo violeta/tertiary "Tendencias" (réplica captura móvil)
         if (activeCategory == HomeCategory.PELIS_SERIES) {
             val trendingIndex = 2 + (if (heroPool.isNotEmpty()) 1 else 0) + (if (state.continueWatching.isNotEmpty()) 1 else 0)
             ExtendedFloatingActionButton(
                 onClick = { scope.launch { listState.animateScrollToItem(index = trendingIndex) } },
                 icon = { Icon(Icons.Filled.Whatshot, contentDescription = null) },
-                text = { Text("Tendencias") },
+                text = { Text("Tendencias", fontWeight = FontWeight.Bold) },
+                shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = Color.White,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun ChevronSectionHeader(
+    title: String,
+    onAction: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        if (onAction != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SportsCompactTileCard(
+    match: SportsMatch,
+    badgeLabel: String,
+    onPlay: () -> Unit,
+    onToggleReminder: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .width(236.dp)
+            .height(142.dp)
+            .clickable(onClick = onPlay),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF0A1638), Color(0xFF102A63), Color(0xFF071128))
+                    )
+                )
+                .padding(14.dp),
+        ) {
+            // Cabecera: canal + estado
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = match.channelName,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFFFF6B6B),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (match.isLive) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFEF4444)))
+                    }
+                    Text(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
+            }
+
+            // Cuerpo: equipos + escudos circulares
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = match.dateTimeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                    )
+                    Text(
+                        text = "${match.homeTeam}\nvs ${match.awayTeam}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 2,
+                        lineHeight = 17.sp,
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(match.homeColor),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(match.homeShort, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(match.awayColor),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(match.awayShort, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
         }
     }
 }

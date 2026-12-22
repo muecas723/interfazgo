@@ -376,13 +376,18 @@ private fun TvMediaHeroBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color.White.copy(alpha = 0.2f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.35f),
+                    border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.78f)),
                 ) {
-                    Text(item.rating.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = item.rating.label,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                    )
                 }
                 Text(
                     text = "${item.genres.joinToString(" · ")} · ${item.year} · ${item.durationLabel}",

@@ -53,13 +53,16 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
-    // Jetpack Compose + Material 3 + Adaptive
+    // Jetpack Compose + Material 3 Expressive + Adaptive (ListDetailPaneScaffold)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3:1.4.0-alpha08") // M3 Expressive APIs
+    implementation("androidx.compose.material3:material3:1.4.0-alpha08") // M3 Expressive + MotionScheme + LargeTopAppBar
     implementation("androidx.compose.material3:material3-window-size-class")
+    implementation("androidx.compose.material3.adaptive:adaptive:1.0.0")
+    implementation("androidx.compose.material3.adaptive:adaptive-layout:1.0.0")
+    implementation("androidx.compose.material3.adaptive:adaptive-navigation:1.0.0")
     implementation("androidx.compose.material:material-icons-extended")
 
     // Opcional cuando conectes tus servicios reales:

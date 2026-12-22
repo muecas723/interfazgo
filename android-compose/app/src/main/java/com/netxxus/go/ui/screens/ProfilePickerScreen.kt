@@ -96,10 +96,12 @@ fun ProfilePickerScreen(
                                 ProfileAvatarBadge(
                                     name = profile.name,
                                     bgColor = profile.avatarBg,
-                                    size = 86.dp,
-                                    modifier = if (isActive) {
-                                        Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                    } else Modifier,
+                                    size = 90.dp,
+                                    modifier = Modifier.border(
+                                        width = if (isActive) 3.5.dp else 2.5.dp,
+                                        color = if (isActive) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.65f),
+                                        shape = CircleShape,
+                                    ),
                                 )
                                 if (profile.pinProtected) {
                                     Icon(

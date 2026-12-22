@@ -1,39 +1,37 @@
 # Netxxus Go — Código Nativo Android (Celular Vertical + Android TV Horizontal)
 
-Esta carpeta contiene la estructura completa de interfaz nativa en **Kotlin + Jetpack Compose** con **Material 3 Expressive**, **Material You (Dynamic Color Android 12+)**, **Edge-to-Edge**, **Predictive Back**, layouts **Material 3 Adaptive** (celular/tablet/plegable) y un **modo Android TV / Google TV horizontal completo (10-foot UI con foco D-pad)** dentro del mismo APK.
+Esta carpeta contiene la estructura completa de interfaz nativa en **Kotlin + Jetpack Compose** con:
+- **Jetpack Compose** 100% declarativo (sin XML para vistas/layouts).
+- **Material 3 Expressive (`material3:1.4.0-alpha08`)**: `MotionScheme.expressive()` / `MotionScheme.standard()`, escala tipográfica completa `NetxxusTypography` (con punto de reemplazo para `.ttf` propios en `res/font/`), `ExpressiveShapes` activables, `ExtendedFloatingActionButton`, `PrimaryScrollableTabRow` y animaciones de foco/transición.
+- **Material You / Dynamic Color (Android 12+)**: `dynamicDarkColorScheme` / `dynamicLightColorScheme` + 5 paletas de respaldo + Claro / Oscuro / Sistema.
+- **Edge-to-Edge + Predictive Back**: `enableEdgeToEdge()`, `android:enableOnBackInvokedCallback="true"` y `BackHandler` jerárquico en móvil, tablet y TV.
+- **Material 3 Adaptive**: `WindowWidthSizeClass` (`NavigationBar` + `ModalNavigationDrawer` en celular, `NavigationRail` en tablet/plegable), **`ListDetailPaneScaffold`** en `CatalogScreen.kt` (lista + detalle simultáneos en tablet/plegable) y modo **Android TV horizontal** dedicado (`LEANBACK_LAUNCHER` + `tv_banner.xml`).
+- **Componentes M3 modernos**: `LargeTopAppBar` colapsable (`exitUntilCollapsedScrollBehavior`), `TopAppBar` con selector de categoría (`Deportes ▾`), `ModalNavigationDrawer`, `NavigationBar`, `NavigationRail`, `SearchBar` (`SearchBarDefaults.InputField`), `ModalBottomSheet`, `FilterChip`.
 
 ## Cómo integrarlo en tu proyecto Android Studio
 
 1. Copiá el contenido de `app/src/main/java/com/netxxus/go/` y `app/src/main/res/drawable/tv_banner.xml` dentro de tu módulo `app/src/main/`.
-2. Revisá `AndroidManifest.xml`: incluye `android:enableOnBackInvokedCallback="true"` (Predictive Back), `android.software.leanback` (`required="false"`), `android:banner="@drawable/tv_banner"` y los intent-filter `LAUNCHER` + `LEANBACK_LAUNCHER`.
-3. Agregá las dependencias indicadas en `app/build.gradle.kts` (`compose-bom`, `material3`, `material-icons-extended`, `material3-window-size-class`, `lifecycle-viewmodel-compose`, y opcionalmente `media3-exoplayer` + `coil-compose` cuando conectes tus servicios reales).
-4. Conectá tus servicios reales en `data/NetxxusSeedData.kt` y `ui/NetxxusViewModel.kt` (marcados con `TODO` claros).
+2. Revisá `AndroidManifest.xml` (`enableOnBackInvokedCallback`, `leanback`, `tv_banner`, `LAUNCHER` + `LEANBACK_LAUNCHER`).
+3. Agregá las dependencias de `app/build.gradle.kts` (`material3:1.4.0-alpha08`, `material3-window-size-class`, `material3.adaptive:adaptive`, `adaptive-layout`, `adaptive-navigation`, `material-icons-extended`).
+4. Opcional: agregá las fuentes `.ttf` (`Outfit` / `Plus Jakarta Sans`) en `res/font/` y reemplazá `FontFamily.SansSerif` en `ui/theme/TypeAndShape.kt`.
+5. Conectá tus servicios reales en `data/NetxxusSeedData.kt` y `ui/NetxxusViewModel.kt` (y ExoPlayer/Media3 + Coil en los `TODO`).
 
-## Detección automática y cambio manual de modo
+## Detección automática y cambio manual de modo (Celular / TV)
 
-- En `util/DeviceMode.kt`, `resolveTvMode(context, settings.uiMode)` detecta automáticamente si el dispositivo es **Android TV / Google TV** (`UI_MODE_TYPE_TELEVISION` o `FEATURE_LEANBACK`).
-- En **Ajustes -> Modo de interfaz (Celular / TV)** podés elegir entre **Automático**, **Celular (Vertical)** o **TV (Horizontal)** para probar ambos modos desde cualquier dispositivo.
+- `util/DeviceMode.kt` detecta Android TV / Google TV (`UI_MODE_TYPE_TELEVISION` o `FEATURE_LEANBACK`).
+- En **Ajustes -> Modo de interfaz (Celular / TV)** podés alternar entre **Automático**, **Celular (Vertical)** o **TV (Horizontal)**.
 
 ## Estructura
 
-### Común (ambos modos)
-- `MainActivity.kt` — `enableEdgeToEdge()`, detección Celular vs TV y enrutamiento a `NetxxusApp` o `TvApp`.
-- `util/DeviceMode.kt` — Detección Leanback / TV y resolución del modo de interfaz.
-- `ui/theme/` — `Color.kt`, `TypeAndShape.kt`, `Theme.kt` (Dynamic Color Android 12+ + 5 paletas Material You + Oscuro/Claro/Sistema).
-- `model/NetxxusModels.kt` — Modelos compartidos + `AppUiMode`, `TvNavTab`, `TvCategory`.
-- `data/NetxxusSeedData.kt` — Datos de demostración listos para reemplazar por tu API/Room.
-- `ui/NetxxusViewModel.kt` — Estado unidireccional compartido (`StateFlow`) para celular y TV.
-- `res/drawable/tv_banner.xml` — Banner vectorial 320x180dp para el launcher de Android TV.
-
-### Modo Celular / Tablet (Vertical / Adaptativo)
-- `ui/navigation/NetxxusApp.kt` — `NavigationBar` (móvil) / `NavigationRail` (tablet/plegable), `TopAppBar` y `Predictive Back`.
-- `ui/screens/` — `HomeScreen.kt`, `LiveTvScreen.kt`, `MyNetxxusScreen.kt`, `CatalogScreen.kt`, `ProfilePickerScreen.kt`, `SearchScreen.kt`, `DetailSheet.kt`, `PlayerScreen.kt`, `SettingsScreen.kt`, `CastSheet.kt`.
-
-### Modo Android TV / Google TV (Horizontal 10-foot UI / D-pad)
-- `ui/tv/TvApp.kt` — Shell horizontal con barra superior flotante, `BackHandler` para control remoto y overlays compartidos.
-- `ui/tv/TvFocusComponents.kt` — `tvFocusHighlight` (escala + borde blanco nítido al recibir foco D-pad), `TvAmbientBackground`, `TvTopBar` con reloj en vivo, `TvGuideShortcutCard`, `TvLiveChannelCard` (badge rojo `EN VIVO`), `TvFavoriteChannelTile` (punto esmeralda superior derecho) y `TvLandscapeMediaCard`.
-- `ui/tv/TvProfilePickerScreen.kt` — `¿Quién está viendo?` horizontal con anillo de foco, `+ Agregar perfil` y `Administrar perfiles`.
-- `ui/tv/TvHomeScreen.kt` — Banner hero panorámico (`Ver`, `Más info`, carrusel), barra `¿Qué te gustaría ver?` (`Programas`, `Pelis y Series`, `Deportes`, `Música`, `Kids`), `Canales en vivo` (`NUEVO` + `Guía de TV`) y `Canales deportivos en vivo`.
-- `ui/tv/TvMyNetxxusScreen.kt` — `Canales favoritos`, `Continuar viendo` 16:9, `Mi lista` y `Grabaciones`.
-- `ui/tv/TvLiveGuideScreen.kt` — Guía EPG horizontal navegable con D-pad.
-- `ui/tv/TvSearchScreen.kt` — Búsqueda horizontal para TV.
+- `MainActivity.kt` — `enableEdgeToEdge()`, enrutamiento automático/manual a `NetxxusApp` (celular/tablet) o `TvApp` (TV horizontal).
+- `ui/theme/` — `Color.kt`, `TypeAndShape.kt`, `Theme.kt` (`MotionScheme.expressive()` + Dynamic Color Android 12+).
+- `ui/navigation/NetxxusApp.kt` — `ModalNavigationDrawer`, `NavigationBar`, `NavigationRail`, `LargeTopAppBar` colapsable y `TopAppBar` con dropdown de categoría en Inicio.
+- `ui/screens/` —
+  - `HomeScreen.kt`: hero centrado alto con botón `▷ Reproducir` bordeado y puntos, `Canales en vivo >`, `Continuar viendo >`, FAB violeta `Tendencias`, y vista `Deportes` (`Canales deportivos >`, `Torneo Clausura` azul estadio, `Más Deportes en vivo`).
+  - `LiveTvScreen.kt`: guía EPG móvil con filtros y DVR.
+  - `MyNetxxusScreen.kt`: `Mi lista` (`Favoritos` en tiles), `Continuar viendo` en grilla **3 columnas** con menú `⋮` y barra de progreso, y `Grabaciones`.
+  - `CatalogScreen.kt`: **`ListDetailPaneScaffold`** adaptativo (lista + detalle en tablet/plegable).
+  - `ProfilePickerScreen.kt`: `Elegí un perfil` con círculos con aro de color/activo, Modo Kids y PIN.
+  - `SearchScreen.kt`: `SearchBar` Material 3.
+  - `DetailSheet.kt`, `PlayerScreen.kt`, `SettingsScreen.kt`, `CastSheet.kt`.
+- `ui/tv/` — `TvApp.kt`, `TvFocusComponents.kt` (`tvFocusHighlight` D-pad, fondo radial esmeralda, `TvTopBar` flotante con reloj en vivo), `TvProfilePickerScreen.kt` (`¿Quién está viendo?`), `TvHomeScreen.kt` (hero panorámico con badge circular, `¿Qué te gustaría ver?`, `Canales en vivo` + `NUEVO` + `Guía de TV`, `Canales deportivos en vivo` + badge `EN VIVO`), `TvMyNetxxusScreen.kt` (`Canales favoritos` con punto esmeralda + `Continuar viendo` 16:9), `TvLiveGuideScreen.kt`, `TvSearchScreen.kt`.
