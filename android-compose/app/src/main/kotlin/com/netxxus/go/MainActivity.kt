@@ -1,8 +1,10 @@
 package com.netxxus.go
 
 import android.content.pm.ActivityInfo
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,7 +37,10 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
 
         setContent {
             val viewModel: NetxxusViewModel = hiltViewModel()
@@ -43,18 +48,28 @@ class MainActivity : ComponentActivity() {
             val windowSizeClass = calculateWindowSizeClass(this)
             val isTv = DeviceModeManager.isTv(this, state.interfaceMode)
 
+            val darkTheme = when (state.themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+
+            // Sincroniza color de íconos de barras del sistema al alternar tema claro/oscuro.
+            LaunchedEffect(darkTheme) {
+                val barStyle = if (darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
+
             LaunchedEffect(state.interfaceMode) {
                 requestedOrientation = when (state.interfaceMode) {
                     InterfaceMode.TV -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     InterfaceMode.MOBILE -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                     InterfaceMode.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
-            }
-
-            val darkTheme = when (state.themeMode) {
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
             NetxxusGoTheme(

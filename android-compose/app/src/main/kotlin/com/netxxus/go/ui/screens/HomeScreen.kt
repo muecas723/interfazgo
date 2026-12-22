@@ -3,10 +3,12 @@ package com.netxxus.go.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +18,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,7 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.netxxus.go.network.model.AgendaItem
 import com.netxxus.go.network.model.Canal
 import com.netxxus.go.network.model.HomeItem
 import com.netxxus.go.ui.AppTab
@@ -33,6 +36,7 @@ import com.netxxus.go.ui.NetxxusUiState
 import com.netxxus.go.ui.UiLoadState
 import com.netxxus.go.ui.components.*
 import com.netxxus.go.util.*
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
@@ -57,7 +61,7 @@ fun HomeScreen(
             val liveAgenda = (state.agendaState as? UiLoadState.Success)?.data
                 ?.filter { it.isLive }
                 .orEmpty()
-            val heroItems = sections.firstOrNull()?.data?.take(5).orEmpty()
+            val heroItems = sections.firstOrNull { it.data.isNotEmpty() }?.data?.take(5).orEmpty()
 
             if (sections.isEmpty() && canales.isEmpty() && liveAgenda.isEmpty()) {
                 StateMessageBox("Sin contenido disponible", "No hay secciones para mostrar en Inicio.", onRetry = onRetry)
@@ -69,10 +73,44 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                // Hero Carousel centrado estilo captura móvil / tablet
+                // Accesos rápidos estilo cabecera móvil/tablet (solo tabs reales).
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    ) {
+                        val quickTabs = listOf(AppTab.LIVE, AppTab.MOVIES, AppTab.SERIES, AppTab.AGENDA)
+                        items(quickTabs, key = { it.name }) { quick ->
+                            Text(
+                                text = quick.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onGoToTab(quick) }
+                                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Hero Carousel centrado con auto-avance pausado al arrastrar.
                 if (heroItems.isNotEmpty()) {
                     item {
                         val pagerState = rememberPagerState(pageCount = { heroItems.size })
+                        val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
+
+                        LaunchedEffect(heroItems.size, isDragged) {
+                            if (heroItems.size > 1 && !isDragged) {
+                                while (true) {
+                                    delay(5500L)
+                                    val next = (pagerState.currentPage + 1) % heroItems.size
+                                    pagerState.animateScrollToPage(next)
+                                }
+                            }
+                        }
+
                         HorizontalPager(
                             state = pagerState,
                             contentPadding = PaddingValues(horizontal = if (isTablet) 24.dp else 16.dp),
@@ -84,10 +122,11 @@ fun HomeScreen(
                                 addAll(channelLogoCandidates(item.logo.ifBlank { item.imgLogo }, item.slug))
                             }
                             val title = item.displayTitle()
-                            val meta = listOf(item.genero, item.anio, item.votos.takeIf { it.isNotBlank() }?.let { "★ $it" })
-                                .filterNotNull()
-                                .filter { it.isNotBlank() }
-                                .joinToString(" · ")
+                            val meta = listOf(
+                                item.genero,
+                                item.anio,
+                                item.votos.takeIf { it.isNotBlank() }?.let { "★ $it" },
+                            ).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
 
                             Card(
                                 modifier = Modifier
@@ -101,7 +140,7 @@ fun HomeScreen(
                                     Box(
                                         Modifier
                                             .fillMaxSize()
-                                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)), startY = 140f))
+                                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)), startY = 140f)),
                                     )
                                     Column(
                                         modifier = Modifier
@@ -112,7 +151,13 @@ fun HomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         if (meta.isNotBlank()) {
-                                            Text(meta, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.84f), maxLines = 1)
+                                            Text(
+                                                meta,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = Color.White.copy(alpha = 0.84f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                         }
                                         Text(
                                             text = title,
@@ -143,7 +188,7 @@ fun HomeScreen(
                                                         Modifier
                                                             .size(if (active) 7.dp else 5.dp)
                                                             .clip(CircleShape)
-                                                            .background(if (active) Color.White else Color.White.copy(alpha = 0.42f))
+                                                            .background(if (active) Color.White else Color.White.copy(alpha = 0.42f)),
                                                     )
                                                 }
                                             }
@@ -163,7 +208,7 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(canales.take(12), key = { it.slug.ifBlank { it.nombre } }) { canal ->
+                            itemsIndexed(canales.take(12), key = { idx, c -> "$idx-${c.slug.ifBlank { c.nombre }}" }) { _, canal ->
                                 ChannelCard(
                                     canal = canal,
                                     onClick = { onPlayCanal(canal) },
@@ -182,7 +227,7 @@ fun HomeScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(liveAgenda, key = { "${it.date}-${it.hour}-${it.description}" }) { event ->
+                            itemsIndexed(liveAgenda, key = { idx, e -> "$idx-${e.date}-${e.hour}-${e.description}" }) { _, event ->
                                 AgendaCard(
                                     item = event,
                                     onOpenEmbed = onOpenEmbed,
@@ -193,15 +238,18 @@ fun HomeScreen(
                     }
                 }
 
-                // Secciones reales de HomeResponse
-                items(sections, key = { it.categoria }) { section ->
+                // Secciones reales de HomeResponse (keys seguras con índice para evitar crash por duplicados).
+                itemsIndexed(sections, key = { idx, s -> "$idx-${s.categoria}" }) { sIdx, section ->
                     if (section.data.isNotEmpty()) {
                         SectionChevronHeader(section.categoria.ifBlank { "Destacados" }, null)
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(section.data, key = { "${section.categoria}-${it.slug.ifBlank { it.displayTitle() }}" }) { item ->
+                            itemsIndexed(
+                                section.data,
+                                key = { idx, item -> "$sIdx-$idx-${item.slug.ifBlank { item.displayTitle() }}" },
+                            ) { _, item ->
                                 if (item.isChannelItem()) {
                                     ChannelCard(
                                         canal = item.toCanal(),

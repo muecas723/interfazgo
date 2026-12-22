@@ -6,7 +6,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,16 +35,24 @@ import java.util.Locale
 @Composable
 fun TvAmbientBackground(content: @Composable BoxScope.() -> Unit) {
     val bg = MaterialTheme.colorScheme.background
-    val glow = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    val glow = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(bg)
-            .background(Brush.radialGradient(colors = listOf(glow, Color.Transparent), radius = 900f)),
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(glow, Color.Transparent),
+                    radius = 1050f,
+                ),
+            ),
         content = content,
     )
 }
 
+/**
+ * Un único nodo focuseable/clickable para evitar el "doble foco" en Android TV D-pad.
+ */
 @Composable
 fun Modifier.tvFocusHighlight(
     shape: Shape = RoundedCornerShape(14.dp),
@@ -57,7 +64,10 @@ fun Modifier.tvFocusHighlight(
 ): Modifier {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isFocused) focusedScale else 1f, label = "tv_scale")
-    val borderColor by animateColorAsState(if (isFocused) focusedBorderColor else unfocusedBorderColor, label = "tv_border")
+    val borderColor by animateColorAsState(
+        if (isFocused) focusedBorderColor else unfocusedBorderColor,
+        label = "tv_border",
+    )
 
     return this
         .zIndex(if (isFocused) 10f else 0f)
@@ -65,7 +75,6 @@ fun Modifier.tvFocusHighlight(
         .clip(shape)
         .border(if (isFocused) borderWidth else 1.dp, borderColor, shape)
         .onFocusChanged { isFocused = it.isFocused }
-        .focusable()
         .clickable(onClick = onClick)
 }
 
@@ -78,7 +87,13 @@ fun TvLiveClock(modifier: Modifier = Modifier) {
             delay(15_000L)
         }
     }
-    Text(timeText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.88f), modifier = modifier)
+    Text(
+        text = timeText,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Color.White.copy(alpha = 0.88f),
+        modifier = modifier,
+    )
 }
 
 private fun formatNow(): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -101,7 +116,10 @@ fun TvTopNavBar(
         NetxxusMark(
             size = 28.dp,
             showWordmark = true,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onSelectTab(AppTab.HOME) }.padding(4.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { onSelectTab(AppTab.HOME) }
+                .padding(4.dp),
         )
 
         Surface(
@@ -109,31 +127,45 @@ fun TvTopNavBar(
             color = Color(0xCC121917),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
         ) {
-            Row(Modifier.padding(horizontal = 6.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 AppTab.entries.forEach { tab ->
-                    TvPillItem(tab.label, !isSearchOpen && !isSettingsOpen && activeTab == tab) { onSelectTab(tab) }
+                    TvPillItem(tab.label, !isSearchOpen && !isSettingsOpen && activeTab == tab) {
+                        onSelectTab(tab)
+                    }
                 }
                 TvPillItem("Buscar", isSearchOpen, onOpenSearch)
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             var focused by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(when {
-                        focused -> Color.White
-                        isSettingsOpen -> MaterialTheme.colorScheme.primaryContainer
-                        else -> Color.White.copy(alpha = 0.1f)
-                    })
+                    .background(
+                        when {
+                            focused -> Color.White
+                            isSettingsOpen -> MaterialTheme.colorScheme.primaryContainer
+                            else -> Color.White.copy(alpha = 0.10f)
+                        },
+                    )
                     .onFocusChanged { focused = it.isFocused }
-                    .focusable()
                     .clickable(onClick = onOpenSettings),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Settings, "Ajustes", tint = if (focused) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = "Ajustes",
+                    tint = if (focused) Color.Black else Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             TvLiveClock()
         }
@@ -143,26 +175,36 @@ fun TvTopNavBar(
 @Composable
 private fun TvPillItem(label: String, selected: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val bg by animateColorAsState(when {
-        focused -> Color.White
-        selected -> Color.White.copy(alpha = 0.18f)
-        else -> Color.Transparent
-    }, label = "tv_pill_bg")
-    val fg by animateColorAsState(when {
-        focused -> Color(0xFF06110D)
-        selected -> Color.White
-        else -> Color.White.copy(alpha = 0.72f)
-    }, label = "tv_pill_fg")
+    val bg by animateColorAsState(
+        when {
+            focused -> Color.White
+            selected -> Color.White.copy(alpha = 0.18f)
+            else -> Color.Transparent
+        },
+        label = "tv_pill_bg",
+    )
+    val fg by animateColorAsState(
+        when {
+            focused -> Color(0xFF06110D)
+            selected -> Color.White
+            else -> Color.White.copy(alpha = 0.72f)
+        },
+        label = "tv_pill_fg",
+    )
 
     Box(
         modifier = Modifier
             .clip(CircleShape)
             .background(bg)
             .onFocusChanged { focused = it.isFocused }
-            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text(label, color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium)
+        Text(
+            text = label,
+            color = fg,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
+        )
     }
 }

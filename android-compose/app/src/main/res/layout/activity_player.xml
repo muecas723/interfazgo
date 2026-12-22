@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.exoplayer2.ui.StyledPlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/player_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black"
+    android:focusable="true"
+    android:keepScreenOn="true"
+    app:auto_show="true"
+    app:controller_show_timeout_ms="4500"
+    app:hide_on_touch="true"
+    app:resize_mode="fit"
+    app:show_buffering="never"
+    app:surface_type="texture_view"
+    app:use_controller="true" />

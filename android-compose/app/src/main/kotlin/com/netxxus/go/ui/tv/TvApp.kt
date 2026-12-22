@@ -90,7 +90,7 @@ fun TvApp(viewModel: NetxxusViewModel) {
                     )
                     tab == AppTab.HOME -> TvHomeScreen(
                         state = state,
-                        onRetry = viewModel::refreshAll,
+                        onRetry = viewModel::refreshConfigAndAll,
                         onPlayCanal = { canal -> openCanal(context, canal) },
                         onOpenHomeItem = { item ->
                             when {
@@ -100,6 +100,8 @@ fun TvApp(viewModel: NetxxusViewModel) {
                             }
                         },
                         onOpenEmbed = { title, url -> openVideoServer(context, title, url) },
+                        onGoToTab = viewModel::selectTab,
+                        onOpenSearch = { viewModel.setSearchVisible(true) },
                     )
                     tab == AppTab.LIVE -> TvLiveGuideScreen(
                         canalesState = state.canalesState,

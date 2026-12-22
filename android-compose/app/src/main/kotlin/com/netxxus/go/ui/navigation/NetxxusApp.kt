@@ -49,9 +49,16 @@ fun NetxxusApp(
         }
     }
 
+    // Predictive Back en orden jerárquico: Drawer -> Búsqueda -> Ajustes -> Volver a Inicio.
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     BackHandler(enabled = state.showingSearch && !drawerState.isOpen) { viewModel.setSearchVisible(false) }
     BackHandler(enabled = state.showingSettings && !state.showingSearch && !drawerState.isOpen) { viewModel.setSettingsVisible(false) }
+    BackHandler(
+        enabled = !drawerState.isOpen && !state.showingSearch && !state.showingSettings &&
+            state.activeDetail == null && state.activeTab != AppTab.HOME,
+    ) {
+        viewModel.selectTab(AppTab.HOME)
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -95,13 +102,21 @@ fun NetxxusApp(
             if (useRail) {
                 NavigationRail(
                     header = {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Filled.Menu, "Menú") }
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(Icons.Filled.Menu, "Menú")
+                            }
                             NetxxusMark(size = 30.dp)
                             FloatingActionButton(
                                 onClick = { viewModel.setSearchVisible(true) },
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            ) { Icon(Icons.Outlined.Search, "Buscar") }
+                                elevation = FloatingActionButtonDefaults.elevation(0.dp),
+                            ) {
+                                Icon(Icons.Outlined.Search, "Buscar")
+                            }
                         }
                     },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -134,31 +149,50 @@ fun NetxxusApp(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     val actions: @Composable RowScope.() -> Unit = {
-                        IconButton(onClick = { viewModel.setSearchVisible(true) }) { Icon(Icons.Outlined.Search, "Buscar") }
-                        IconButton(onClick = { viewModel.setSettingsVisible(true) }) { Icon(Icons.Outlined.Settings, "Ajustes") }
+                        IconButton(onClick = { viewModel.setSearchVisible(true) }) {
+                            Icon(Icons.Outlined.Search, "Buscar")
+                        }
+                        IconButton(onClick = { viewModel.setSettingsVisible(true) }) {
+                            Icon(Icons.Outlined.Settings, "Ajustes")
+                        }
                     }
                     if (useLargeTopBar) {
                         LargeTopAppBar(
+                            title = {
+                                Text(
+                                    text = if (state.showingSettings) "Ajustes" else state.activeTab.label,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            },
+                            navigationIcon = {
+                                if (state.showingSettings) {
+                                    IconButton(onClick = { viewModel.setSettingsVisible(false) }) {
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
+                                    }
+                                } else if (!useRail) {
+                                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                        Icon(Icons.Filled.Menu, "Menú")
+                                    }
+                                }
+                            },
+                            actions = actions,
                             scrollBehavior = scrollBehavior,
                             colors = TopAppBarDefaults.largeTopAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.background,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                             ),
-                            navigationIcon = {
-                                if (state.showingSettings) {
-                                    IconButton(onClick = { viewModel.setSettingsVisible(false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
-                                } else if (!useRail) {
-                                    IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Filled.Menu, "Menú") }
-                                }
-                            },
-                            title = { Text(if (state.showingSettings) "Ajustes" else state.activeTab.label, fontWeight = FontWeight.Bold) },
-                            actions = actions,
                         )
                     } else {
                         TopAppBar(
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.94f)),
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                            ),
                             navigationIcon = {
-                                if (!useRail) IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Filled.Menu, "Menú") }
+                                if (!useRail) {
+                                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                        Icon(Icons.Filled.Menu, "Menú")
+                                    }
+                                }
                             },
                             title = { NetxxusMark(size = 28.dp, showWordmark = true) },
                             actions = actions,
@@ -204,7 +238,7 @@ fun NetxxusApp(
                         tab == AppTab.HOME -> HomeScreen(
                             state = state,
                             isTablet = useRail,
-                            onRetry = viewModel::refreshAll,
+                            onRetry = viewModel::refreshConfigAndAll,
                             onPlayCanal = { canal -> openCanal(context, canal) },
                             onOpenHomeItem = { item ->
                                 when {
@@ -224,6 +258,7 @@ fun NetxxusApp(
                         tab == AppTab.MOVIES -> MoviesScreen(
                             moviesState = state.moviesState,
                             isLoadingMore = state.isLoadingMoreMovies,
+                            activeSlug = state.activeDetail?.let { if (it is com.netxxus.go.ui.DetailTarget.MovieTarget) it.slug else null },
                             detailState = state.movieDetailState,
                             onRetry = { viewModel.loadMovies(reset = true) },
                             onLoadMore = { viewModel.loadMovies(reset = false) },
@@ -233,6 +268,7 @@ fun NetxxusApp(
                         tab == AppTab.SERIES -> SeriesScreen(
                             seriesState = state.seriesState,
                             isLoadingMore = state.isLoadingMoreSeries,
+                            activeSlug = state.activeDetail?.let { if (it is com.netxxus.go.ui.DetailTarget.SerieTarget) it.slug else null },
                             detailState = state.serieDetailState,
                             selectedSeason = state.selectedSeason,
                             episodiosState = state.serieEpisodiosState,

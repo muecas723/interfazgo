@@ -1,10 +1,14 @@
 package com.netxxus.go.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -38,6 +43,7 @@ import com.netxxus.go.network.model.Canal
 import com.netxxus.go.util.channelLogoCandidates
 import com.netxxus.go.util.displayLabel
 import com.netxxus.go.util.metaLabel
+import com.netxxus.go.util.safeInitials
 
 @Composable
 fun NetxxusMark(
@@ -84,7 +90,7 @@ fun NetxxusMark(
 }
 
 /**
- * Imagen remota con fallback encadenado de candidatos (útil para logos de canales y posters TMDB).
+ * Imagen remota con fallback encadenado de candidatos (logos de canales y posters TMDB).
  */
 @Composable
 fun RemoteArtwork(
@@ -96,18 +102,19 @@ fun RemoteArtwork(
     var candidateIndex by remember(candidates) { mutableIntStateOf(0) }
     val currentUrl = candidates.getOrNull(candidateIndex)
     val top = MaterialTheme.colorScheme.surfaceContainerHigh
-    val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+    val accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
     val bottom = MaterialTheme.colorScheme.surfaceContainerLowest
+    val initials = remember(fallbackTitle) { safeInitials(fallbackTitle) }
 
     Box(
         modifier = modifier.background(Brush.linearGradient(listOf(top, accent, bottom))),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = fallbackTitle.take(2).uppercase(),
+            text = initials,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Black,
-            color = Color.White.copy(alpha = 0.24f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
         )
         if (!currentUrl.isNullOrBlank()) {
             AsyncImage(
@@ -166,12 +173,25 @@ fun PosterCard(
     imageUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(
+        when {
+            focused -> MaterialTheme.colorScheme.primary
+            selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+            else -> Color.Transparent
+        },
+        label = "poster_border",
+    )
+
     Card(
         modifier = modifier
             .aspectRatio(2f / 3f)
+            .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
+        border = if (focused || selected) BorderStroke(2.dp, borderColor) else null,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -183,12 +203,25 @@ fun PosterCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)), startY = 120f))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)), startY = 120f)),
             )
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (subtitle.isNotBlank()) {
-                    Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1)
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -202,11 +235,17 @@ fun ChannelCard(
     modifier: Modifier = Modifier,
 ) {
     val logos = remember(canal.logo, canal.slug) { channelLogoCandidates(canal.logo, canal.slug) }
+    var focused by remember { mutableStateOf(false) }
 
     Card(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(
+            width = if (focused) 2.dp else 1.dp,
+            color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column {
@@ -219,20 +258,34 @@ fun ChannelCard(
                     candidates = logos,
                     fallbackTitle = canal.nombre,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    modifier = Modifier.fillMaxSize().padding(14.dp),
                 )
-                if (canal.pais.isNotBlank()) {
-                    Text(
-                        text = canal.pais,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(Color(0xFFE11D48).copy(alpha = 0.9f))
                             .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
+                    ) {
+                        Text("VIVO", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                    }
+                    if (canal.pais.isNotBlank()) {
+                        Text(
+                            text = canal.pais,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.Black.copy(alpha = 0.58f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
                 }
                 Box(
                     modifier = Modifier
@@ -246,7 +299,7 @@ fun ChannelCard(
                     Icon(Icons.Filled.PlayArrow, "Reproducir", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
                 }
             }
-            Column(Modifier.padding(12.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(canal.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = listOf(canal.categoria.ifBlank { "TV en vivo" }, canal.streamType)
@@ -255,6 +308,7 @@ fun ChannelCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -277,6 +331,7 @@ fun AgendaCard(
         item.isFinished -> "FINALIZADO"
         else -> item.status.ifBlank { "PRÓXIMO" }.uppercase()
     }
+    val validEmbeds = remember(item.embeds) { item.embeds.filter { it.embedUrl.isNotBlank() } }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -328,7 +383,7 @@ fun AgendaCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!item.team1Logo.isNullOrBlank()) {
-                    AsyncImage(model = item.team1Logo, contentDescription = null, modifier = Modifier.size(30.dp))
+                    AsyncImage(model = item.team1Logo, contentDescription = null, modifier = Modifier.size(32.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(item.description, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -337,23 +392,20 @@ fun AgendaCard(
                     }
                 }
                 if (!item.team2Logo.isNullOrBlank()) {
-                    AsyncImage(model = item.team2Logo, contentDescription = null, modifier = Modifier.size(30.dp))
+                    AsyncImage(model = item.team2Logo, contentDescription = null, modifier = Modifier.size(32.dp))
                 }
             }
 
-            if (item.embeds.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item.embeds.take(4).forEachIndexed { idx, embed ->
-                        val url = embed.embedUrl
-                        if (url.isNotBlank()) {
-                            FilledTonalButton(
-                                onClick = { onOpenEmbed("${item.description} · Señal ${idx + 1}", url) },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Señal ${idx + 1}", maxLines = 1)
-                            }
+            if (validEmbeds.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(validEmbeds, key = { idx, e -> "$idx-${e.embedUrl}" }) { idx, embed ->
+                        FilledTonalButton(
+                            onClick = { onOpenEmbed("${item.description} · Señal ${idx + 1}", embed.embedUrl) },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Señal ${idx + 1}", maxLines = 1)
                         }
                     }
                 }
@@ -370,13 +422,23 @@ fun ServerRowList(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         servers.forEachIndexed { idx, server ->
             val label = server.displayLabel().ifBlank { "Servidor ${idx + 1}" }
+            var focused by remember { mutableStateOf(false) }
             ListItem(
                 headlineContent = { Text(label, fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text(server.metaLabel()) },
                 trailingContent = { Icon(Icons.Filled.PlayArrow, "Reproducir", tint = MaterialTheme.colorScheme.primary) },
+                colors = ListItemDefaults.colors(
+                    containerColor = if (focused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(
+                        width = if (focused) 2.dp else 1.dp,
+                        color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    .onFocusChanged { focused = it.isFocused }
                     .clickable { onSelect(server) },
             )
         }

@@ -1,9 +1,10 @@
 package com.netxxus.go.util
 
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
-import com.netxxus.go.core.security.NativeVault
 import com.netxxus.go.core.crypto.ServidoresDecryptor
+import com.netxxus.go.core.security.NativeVault
 import com.netxxus.go.network.model.Canal
 import com.netxxus.go.network.model.HomeItem
 import com.netxxus.go.player.AgendaEmbedActivity
@@ -60,14 +61,20 @@ fun isDirectStreamUrl(url: String): Boolean {
     return DIRECT_STREAM_EXTENSIONS.any { clean.endsWith(it) }
 }
 
+private fun isHttpUrl(url: String): Boolean {
+    val scheme = runCatching { Uri.parse(url).scheme?.lowercase() }.getOrNull()
+    return scheme == "http" || scheme == "https"
+}
+
 /**
  * Regla real de reproducción de Netxxus Go:
+ * - Solo admite URLs http/https válidas.
  * - Si URL directa termina en .m3u8/.mpd/.mp4/.m4v/.webm/.ts -> PlayerActivity.startUrl(...)
  * - Sino -> AgendaEmbedActivity.intent(...)
  */
 fun openVideoServer(context: Context, title: String, url: String) {
     val cleanUrl = url.trim()
-    if (cleanUrl.isEmpty()) {
+    if (cleanUrl.isEmpty() || !isHttpUrl(cleanUrl)) {
         Toast.makeText(context, "Señal no disponible", Toast.LENGTH_SHORT).show()
         return
     }
@@ -81,6 +88,17 @@ fun openVideoServer(context: Context, title: String, url: String) {
 fun openCanal(context: Context, canal: Canal) {
     PlayerActivity.startCanal(context, canal)
 }
+
+/**
+ * Iniciales seguras para placeholders cuando no carga imagen remota.
+ */
+fun safeInitials(text: String): String =
+    text.trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercaseChar().toString() }
+        .ifBlank { "NX" }
 
 /**
  * Detecta si un HomeItem corresponde a un canal en vivo real.

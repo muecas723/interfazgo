@@ -10,6 +10,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
@@ -27,22 +28,37 @@ enum class DynamicPaletteId(val title: String, val swatch: Color) {
     VIOLETA("Violeta Estudio", Color(0xFFBAA3FF)),
 }
 
+private data class DarkPaletteTokens(
+    val primary: Color,
+    val onPrimary: Color,
+    val container: Color,
+    val onContainer: Color,
+    val tertiary: Color,
+)
+
+private data class LightPaletteTokens(
+    val primary: Color,
+    val container: Color,
+    val onContainer: Color,
+    val tertiary: Color,
+)
+
 private fun buildDarkScheme(palette: DynamicPaletteId): ColorScheme {
-    val (primary, onPrimary, container, onContainer, tertiary) = when (palette) {
-        DynamicPaletteId.ESMERALDA -> listOf(EmeraldPrimaryDark, EmeraldOnPrimaryDark, EmeraldContainerDark, EmeraldOnContainerDark, EmeraldTertiaryDark)
-        DynamicPaletteId.ZAFIRO -> listOf(SapphirePrimaryDark, SapphireOnPrimaryDark, SapphireContainerDark, Color(0xFFCFE5FF), Color(0xFFC4B0FF))
-        DynamicPaletteId.AMBAR -> listOf(AmberPrimaryDark, AmberOnPrimaryDark, AmberContainerDark, Color(0xFFFFE0A3), Color(0xFF5FD6CF))
-        DynamicPaletteId.CORAL -> listOf(CoralPrimaryDark, CoralOnPrimaryDark, CoralContainerDark, Color(0xFFFFD8CF), Color(0xFF96BAFF))
-        DynamicPaletteId.VIOLETA -> listOf(VioletPrimaryDark, VioletOnPrimaryDark, VioletContainerDark, Color(0xFFE4DAFF), Color(0xFF5FD6B9))
+    val t = when (palette) {
+        DynamicPaletteId.ESMERALDA -> DarkPaletteTokens(EmeraldPrimaryDark, EmeraldOnPrimaryDark, EmeraldContainerDark, EmeraldOnContainerDark, EmeraldTertiaryDark)
+        DynamicPaletteId.ZAFIRO -> DarkPaletteTokens(SapphirePrimaryDark, SapphireOnPrimaryDark, SapphireContainerDark, Color(0xFFCFE5FF), Color(0xFFC4B0FF))
+        DynamicPaletteId.AMBAR -> DarkPaletteTokens(AmberPrimaryDark, AmberOnPrimaryDark, AmberContainerDark, Color(0xFFFFE0A3), Color(0xFF5FD6CF))
+        DynamicPaletteId.CORAL -> DarkPaletteTokens(CoralPrimaryDark, CoralOnPrimaryDark, CoralContainerDark, Color(0xFFFFD8CF), Color(0xFF96BAFF))
+        DynamicPaletteId.VIOLETA -> DarkPaletteTokens(VioletPrimaryDark, VioletOnPrimaryDark, VioletContainerDark, Color(0xFFE4DAFF), Color(0xFF5FD6B9))
     }
     return darkColorScheme(
-        primary = primary,
-        onPrimary = onPrimary,
-        primaryContainer = container,
-        onPrimaryContainer = onContainer,
-        secondaryContainer = container.copy(alpha = 0.72f),
-        onSecondaryContainer = onContainer,
-        tertiary = tertiary,
+        primary = t.primary,
+        onPrimary = t.onPrimary,
+        primaryContainer = t.container,
+        onPrimaryContainer = t.onContainer,
+        secondaryContainer = t.container.copy(alpha = 0.72f),
+        onSecondaryContainer = t.onContainer,
+        tertiary = t.tertiary,
         background = DarkSurface,
         onBackground = DarkOnSurface,
         surface = DarkSurface,
@@ -58,21 +74,21 @@ private fun buildDarkScheme(palette: DynamicPaletteId): ColorScheme {
 }
 
 private fun buildLightScheme(palette: DynamicPaletteId): ColorScheme {
-    val (primary, container, onContainer, tertiary) = when (palette) {
-        DynamicPaletteId.ESMERALDA -> listOf(EmeraldPrimaryLight, EmeraldContainerLight, EmeraldOnContainerLight, EmeraldTertiaryLight)
-        DynamicPaletteId.ZAFIRO -> listOf(SapphirePrimaryLight, SapphireContainerLight, Color(0xFF001C3B), Color(0xFF7551C2))
-        DynamicPaletteId.AMBAR -> listOf(AmberPrimaryLight, AmberContainerLight, Color(0xFF331E00), Color(0xFF0B7A75))
-        DynamicPaletteId.CORAL -> listOf(CoralPrimaryLight, CoralContainerLight, Color(0xFF3D0900), Color(0xFF3F6BC2))
-        DynamicPaletteId.VIOLETA -> listOf(VioletPrimaryLight, VioletContainerLight, Color(0xFF1F0A52), Color(0xFF00826B))
+    val t = when (palette) {
+        DynamicPaletteId.ESMERALDA -> LightPaletteTokens(EmeraldPrimaryLight, EmeraldContainerLight, EmeraldOnContainerLight, EmeraldTertiaryLight)
+        DynamicPaletteId.ZAFIRO -> LightPaletteTokens(SapphirePrimaryLight, SapphireContainerLight, Color(0xFF001C3B), Color(0xFF7551C2))
+        DynamicPaletteId.AMBAR -> LightPaletteTokens(AmberPrimaryLight, AmberContainerLight, Color(0xFF331E00), Color(0xFF0B7A75))
+        DynamicPaletteId.CORAL -> LightPaletteTokens(CoralPrimaryLight, CoralContainerLight, Color(0xFF3D0900), Color(0xFF3F6BC2))
+        DynamicPaletteId.VIOLETA -> LightPaletteTokens(VioletPrimaryLight, VioletContainerLight, Color(0xFF1F0A52), Color(0xFF00826B))
     }
     return lightColorScheme(
-        primary = primary,
+        primary = t.primary,
         onPrimary = Color.White,
-        primaryContainer = container,
-        onPrimaryContainer = onContainer,
-        secondaryContainer = container.copy(alpha = 0.65f),
-        onSecondaryContainer = onContainer,
-        tertiary = tertiary,
+        primaryContainer = t.container,
+        onPrimaryContainer = t.onContainer,
+        secondaryContainer = t.container.copy(alpha = 0.65f),
+        onSecondaryContainer = t.onContainer,
+        tertiary = t.tertiary,
         background = LightSurface,
         onBackground = LightOnSurface,
         surface = LightSurface,
@@ -97,12 +113,14 @@ fun NetxxusGoTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme = when {
-        useSystemDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val colorScheme = remember(darkTheme, paletteId, useSystemDynamicColor, context) {
+        when {
+            useSystemDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> buildDarkScheme(paletteId)
+            else -> buildLightScheme(paletteId)
         }
-        darkTheme -> buildDarkScheme(paletteId)
-        else -> buildLightScheme(paletteId)
     }
 
     MaterialTheme(

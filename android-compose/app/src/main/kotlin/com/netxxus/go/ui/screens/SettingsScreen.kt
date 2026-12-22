@@ -1,5 +1,6 @@
 package com.netxxus.go.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,10 +14,11 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,8 @@ fun SettingsScreen(
     onSetExpressiveMotion: (Boolean) -> Unit,
     onRefreshAll: () -> Unit,
 ) {
+    val supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -49,21 +53,16 @@ fun SettingsScreen(
         item {
             SettingsCard(Icons.Outlined.Devices, "Modo de interfaz") {
                 Text(
-                    "Persiste en DeviceModeManager (netxxus_preferences / interface_mode).",
+                    "Se guarda automáticamente en DeviceModeManager para elegir entre Celular y Android TV.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     InterfaceMode.entries.forEach { mode ->
-                        val cleanLabel = when (mode) {
-                            InterfaceMode.AUTO -> "Automático"
-                            InterfaceMode.TV -> "Android TV"
-                            InterfaceMode.MOBILE -> "Celular"
-                        }
                         FilterChip(
                             selected = interfaceMode == mode,
                             onClick = { onSetInterfaceMode(mode) },
-                            label = { Text(cleanLabel, maxLines = 1) },
+                            label = { Text(mode.title, maxLines = 1) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -78,30 +77,45 @@ fun SettingsScreen(
                         FilterChip(
                             selected = themeMode == mode,
                             onClick = { onSetThemeMode(mode) },
-                            label = { Text(mode.label) },
+                            label = { Text(mode.label, maxLines = 1) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
                 SettingsSwitchRow(
                     title = "Color dinámico (Android 12+)",
-                    subtitle = "Usa los colores del fondo de pantalla del sistema.",
-                    checked = useSystemDynamicColor,
+                    subtitle = if (supportsDynamicColor) {
+                        "Usa los colores del fondo de pantalla del sistema."
+                    } else {
+                        "Requiere Android 12 o superior; se aplica la paleta elegida."
+                    },
+                    checked = useSystemDynamicColor && supportsDynamicColor,
+                    enabled = supportsDynamicColor,
                     onCheckedChange = onSetUseSystemDynamicColor,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DynamicPaletteId.entries.forEach { pal ->
-                        val active = paletteId == pal
+                        val active = paletteId == pal && !(useSystemDynamicColor && supportsDynamicColor)
+                        var focused by remember { mutableStateOf(false) }
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                                 .background(pal.swatch)
-                                .border(if (active) 3.dp else 0.dp, if (active) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
+                                .border(
+                                    width = if (focused || active) 3.dp else 0.dp,
+                                    color = when {
+                                        focused -> Color.White
+                                        active -> MaterialTheme.colorScheme.onSurface
+                                        else -> Color.Transparent
+                                    },
+                                    shape = CircleShape,
+                                )
+                                .onFocusChanged { focused = it.isFocused }
                                 .clickable { onSetPalette(pal) },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (active) Icon(Icons.Filled.Check, null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                            if (active) Icon(Icons.Filled.Check, pal.title, tint = Color.Black, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -145,12 +159,18 @@ private fun SettingsCard(icon: ImageVector, title: String, content: @Composable 
 }
 
 @Composable
-private fun SettingsSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
     }
 }
